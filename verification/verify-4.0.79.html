@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>安装包验证 · 法的超级翻译器</title>
+<style>body{margin:0;background:#101720;color:#edf4ff;font:16px/1.7 system-ui}main{max-width:620px;margin:10vh auto;padding:32px}small{color:#85c6ff}p{color:#bccde1}input{display:block;width:100%;margin:28px 0}input::file-selector-button{background:#92cbff;color:#102039;border:none;border-radius:10px;padding:12px 22px;margin-right:15px;cursor:pointer}output{display:block;padding:18px;background:#1a283a;border-radius:12px}code{display:block;overflow-wrap:anywhere;color:#9cb8cd;font-size:13px}h1{font-size:30px}footer{font-size:13px;color:#abbacc;margin-top:36px}</style>
+<main><small>法的超级翻译器　/　Windows x64　/　4.0.79</small><h1>安装前验证文件</h1><p>选择完整安装包，核对发布签名和文件内容。文件仅在本机读取，不会上传或运行。</p><input aria-label="选择安装包" type="file" accept=".exe" disabled><output role="status">正在校验发布签名…</output><footer>官方安装包 SHA-256<code></code><br>这是独立的 Ed25519 验证，不代替 Windows 代码签名。请从可信渠道取得本页面。</footer></main>
+<script>
+const record={"algorithm":"Ed25519","payload":"eyJraW5kIjoiQmktVGFsa3MgV2luZG93cyBpbnN0YWxsZXIiLCJ2ZXJzaW9uIjoiNC4wLjc5IiwiZmlsZSI6IuazleeahOi2hee6p+e/u+ivkeWZqC00LjAuNzktMjAyNi0xMi0xNC1XaW5kb3dzLXg2NC1TZXR1cC5leGUiLCJzaXplIjozNDU5NTQyNzQsInNoYTI1NiI6ImFjOTI4YWM1M2Q4ZWFjYzhhYmI5NGZlNzM1MjA3OTM3MWIyYTE1Mzk4MTc5YzBjODA5NWVlNmUwOTg3MjhkYTYifQ==","signature":"pQ7ee3un2KPs4vL0W2TnYGhDNVeYCUcZVlaQYVtJOOI8XXIBG5VSqWRSQ5nv5bXxdzJ4ZMirNwp3U7S25U2iAA=="},spki='MCowBQYDK2VwAyEAcyd9AEmh+aRkGCHTCZmNNhc+Szn1qd5KBGpdZMc6AHM=';
+const decode=s=>Uint8Array.from(atob(s),a=>a.charCodeAt(0)),input=document.querySelector('input'),result=document.querySelector('output');
+async function start(){
+ const key=await crypto.subtle.importKey('spki',decode(spki),'Ed25519',false,['verify']),data=decode(record.payload);
+ if(!await crypto.subtle.verify('Ed25519',key,decode(record.signature),data))throw Error();
+ const m=JSON.parse(new TextDecoder().decode(data));
+ if(m.version!=='4.0.79'||m.kind!=='Bi-Talks Windows installer')throw Error();
+ document.querySelector('code').textContent=m.sha256;
+ input.disabled=false;result.textContent='发布记录签名有效。请选择安装包。';
+ input.onchange=async()=>{
+ const file=input.files[0];if(!file){result.textContent='请选择安装包。';return}
+ input.disabled=true;result.textContent='正在核对安装包…';
+ try{
+ const digest=file.size===m.size&&Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+ const ok=digest===m.sha256;result.style.color=ok?'#83efba':'#ffa69d';
+ result.textContent=ok?'验证通过。文件与 4.0.79 官方签名记录一致。':'文件与 4.0.79 签名记录不符。请勿运行，检查版本和下载来源。';
+ }catch{result.textContent='文件读取失败，尚未验证。'}finally{input.disabled=false}
+ };
+}
+start().catch(()=>result.textContent='无法验证发布签名。请使用新版 Edge 或 Chrome 打开官方校验页面。');
+</script></html>
